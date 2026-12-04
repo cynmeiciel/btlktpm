@@ -118,3 +118,54 @@ def test_s4_reader_sees_accepted_events_through_versioned_view(
     client.post(BATCHES, headers=STATION_HEADERS, json=_batch(2))
 
     assert _count(reader_engine, "attendance.v1_attendance_event") == 2
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("localSequence", 2**63), ("occurredAt", "0001-01-01T00:00:00+07:00")],
+)
+def test_out_of_range_event_is_rejected_without_blocking_its_batch(
+    client: TestClient, owner_engine: Engine, field: str, value: object
+) -> None:
+    """A 5xx here would make the station resend the same poisoned batch forever."""
+    first, broken, last = (event_payload(eventId=str(UUID(int=n))) for n in (1, 2, 3))
+    broken[field] = value
+
+    response = client.post(
+        BATCHES,
+        headers=STATION_HEADERS,
+        json={"stationId": SAMPLE_STATION_ID, "events": [first, broken, last]},
+    )
+
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert [item["status"] for item in results] == ["ACCEPTED", "REJECTED", "ACCEPTED"]
+    assert results[1]["reason"] == "INVALID_FORMAT"
+    assert results[1]["errors"][0]["field"] == field
+    assert _count(owner_engine, "attendance.attendance_event") == 2
+
+
+def test_largest_sequence_fits_the_database_column(client: TestClient) -> None:
+    response = client.post(
+        BATCHES,
+        headers=STATION_HEADERS,
+        json={
+            "stationId": SAMPLE_STATION_ID,
+            "events": [event_payload(localSequence=2**63 - 1)],
+        },
+    )
+
+    assert response.json()["summary"]["accepted"] == 1
+
+
+@pytest.mark.parametrize(("offset", "expected"), [(2**63 - 1, 200), (2**63, 422)])
+def test_history_offset_never_reaches_the_database_out_of_range(
+    client: TestClient, offset: int, expected: int
+) -> None:
+    response = client.get(
+        f"/v1/employees/{EMPLOYEE_REF}/attendance-events",
+        params={"from": "2026-11-01T00:00:00Z", "to": "2026-11-30T00:00:00Z", "offset": offset},
+        headers={"X-Actor-Id": "3f1e0000-0000-4000-8000-000000000001", "X-Actor-Roles": "HR"},
+    )
+
+    assert response.status_code == expected

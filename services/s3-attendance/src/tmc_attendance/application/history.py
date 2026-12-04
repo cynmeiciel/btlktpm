@@ -5,6 +5,8 @@ from tmc_attendance.application.errors import AccessDenied, InvalidQuery
 from tmc_attendance.application.ports import AttendanceReader
 from tmc_attendance.domain.access import ActorContext, can_read_history
 
+MAX_OFFSET = 2**63 - 1  # readers page with a signed 64-bit offset
+
 
 class GetAttendanceHistoryUseCase:
     def __init__(self, reader: AttendanceReader) -> None:
@@ -39,5 +41,5 @@ class GetAttendanceHistoryUseCase:
         if query.occurred_to - query.occurred_from > timedelta(days=62):
             raise InvalidQuery("range must not exceed 62 days")
 
-        if not 1 <= query.limit <= 200 or query.offset < 0:
+        if not 1 <= query.limit <= 200 or not 0 <= query.offset <= MAX_OFFSET:
             raise InvalidQuery("invalid pagination")

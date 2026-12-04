@@ -9,6 +9,7 @@ StationId = NewType("StationId", str)
 PayloadHash = NewType("PayloadHash", str)
 
 SUPPORTED_SCHEMA_VERSIONS: frozenset[int] = frozenset({1})
+MAX_LOCAL_SEQUENCE = 2**63 - 1  # sequence numbers are signed 64-bit integers
 
 
 def parse_station_id(value: str) -> StationId:

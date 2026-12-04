@@ -28,6 +28,7 @@ def create_app_engine(settings: Settings) -> Engine:
         settings.database_url,
         pool_pre_ping=True,
         pool_size=5,
+        hide_parameters=True,  # database errors are logged; event data must not be (NFR-4)
         connect_args={"connect_timeout": settings.db_connect_timeout_seconds},
     )
 

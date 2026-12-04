@@ -69,7 +69,7 @@ Nếu `filterwarnings = ["error"]` vướng cảnh báo từ thư viện bên th
 - Dùng `logging` của thư viện chuẩn: `logger = logging.getLogger(__name__)`. Cấu hình một lần trong `bootstrap/main.py` bằng `logging.basicConfig(level=settings.log_level)`.
 - Log ở adapter và bootstrap; **không** log trong domain.
 - Nên có: một dòng mỗi lô (`station_id`, số accepted/duplicate/conflict/rejected) ở mức INFO; mỗi conflict ở mức WARNING kèm `event_id`.
-- **Cấm log**: token, header `Authorization`, payload đầy đủ, giá trị đầu vào của lỗi validation. `employee_ref` được phép (UUID giả danh).
+- **Cấm log**: token, header `Authorization`, payload đầy đủ, giá trị đầu vào của lỗi validation. Engine của app đặt `hide_parameters=True` để thông báo lỗi SQL không kèm tham số của câu lệnh. `employee_ref` được phép (UUID giả danh).
 
 ## 7. Thời gian
 

@@ -18,7 +18,7 @@ Nguồn sự thật lúc chạy là OpenAPI do FastAPI sinh (`/openapi.json`, gi
 Gọi bởi Sync Worker của Gate Agent (M2: test, script giả lập, curl).
 
 ### Xác thực
-Xác thực bearer token được thực hiện trước khi validate request body; request thiếu/sai token luôn nhận 401 kể cả khi body không hợp lệ.
+Xác thực bearer token được thực hiện trước khi validate request body; request thiếu/sai token nhận 401 kể cả khi các trường trong body không hợp lệ. Ngoại lệ: body không phải JSON đọc được thì FastAPI trả 422 `Invalid JSON` trước khi xác thực; phản hồi này không lộ cấu trúc dữ liệu.
 
 `Authorization: Bearer <station token>`. Token ánh xạ tới đúng một `stationId`. Thiếu/sai → 401.
 
@@ -53,7 +53,7 @@ Xác thực bearer token được thực hiện trước khi validate request bo
 | `events[].stationId` | string | có | 1–64 ký tự `[A-Za-z0-9_-]` |
 | `events[].direction` | `IN` \| `OUT` | có | |
 | `events[].occurredAt` | datetime có offset | có | ≤ thời điểm nhận + 300s |
-| `events[].localSequence` | integer ≥ 0 | có | số thứ tự do trạm đánh; lưu để điều tra, M2 không kiểm trùng |
+| `events[].localSequence` | integer 0 … 2^63 − 1 | có | số thứ tự do trạm đánh; lưu để điều tra, M2 không kiểm trùng |
 | `events[].evidenceLevel` | `CONTROLLER_CONFIRMED` \| `CONTROLLER_UNCONFIRMED` \| `GUARD_RECORDED` | có | |
 | `events[].schemaVersion` | integer | có | hiện chỉ `1` |
 
@@ -131,7 +131,7 @@ Thiếu `X-Actor-Id` hoặc `X-Actor-Roles` → 401. Role lạ → bỏ qua role
 | `from` | có | — | datetime có offset |
 | `to` | có | — | > `from`, `to - from` ≤ 62 ngày |
 | `limit` | không | 50 | 1–200 |
-| `offset` | không | 0 | ≥ 0; số bản ghi bỏ qua (trang sau = `offset + limit`) |
+| `offset` | không | 0 | 0 … 2^63 − 1; số bản ghi bỏ qua (trang sau = `offset + limit`) |
 
 ### Response 200
 

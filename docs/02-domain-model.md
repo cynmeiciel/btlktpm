@@ -72,8 +72,8 @@ class AttendanceEvent:
 
 Bất biến kiểm trong `__post_init__`, vi phạm → `InvalidEvent(field, message)`:
 
-1. `occurred_at.tzinfo is not None` và `occurred_at.utcoffset() is not None`.
-2. `local_sequence >= 0`.
+1. `occurred_at.tzinfo is not None` và `occurred_at.utcoffset() is not None`; đổi được sang UTC (năm 1 với offset dương, năm 9999 với offset âm thì không).
+2. `0 <= local_sequence <= 2^63 - 1` (số nguyên 64 bit có dấu, khớp cột `bigint`). Chặn ở đây để một item hỏng thành `REJECTED`, không thành lỗi 5xx làm trạm gửi lại cả lô mãi.
 3. `station_id` đúng định dạng `StationId`.
 4. `schema_version in SUPPORTED_SCHEMA_VERSIONS` — vi phạm ném `InvalidEvent` với `field="schemaVersion"`; use case đổi lý do thành `UNSUPPORTED_SCHEMA_VERSION` thay vì `INVALID_FORMAT`.
 
