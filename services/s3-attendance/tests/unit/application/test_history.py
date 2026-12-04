@@ -74,3 +74,21 @@ def test_history_rejects_ranges_over_62_days() -> None:
             ),
             _actor(EMPLOYEE_REF),
         )
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        HistoryQuery(EMPLOYEE_REF, START.replace(tzinfo=None), END),
+        HistoryQuery(EMPLOYEE_REF, END, START),
+        HistoryQuery(EMPLOYEE_REF, START, END, limit=201),
+        HistoryQuery(EMPLOYEE_REF, START, END, offset=-1),
+        HistoryQuery(EMPLOYEE_REF, START, END, offset=2**63),
+    ],
+    ids=["naive-from", "reversed-range", "limit", "negative-offset", "offset-above-64-bit"],
+)
+def test_history_rejects_invalid_parameters(query: HistoryQuery) -> None:
+    use_case, _ = _use_case_with_event()
+
+    with pytest.raises(InvalidQuery):
+        use_case.execute(query, _actor(EMPLOYEE_REF))

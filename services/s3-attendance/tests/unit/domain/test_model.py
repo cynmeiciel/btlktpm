@@ -1,7 +1,7 @@
 """Tests for attendance event invariants."""
 
 from dataclasses import FrozenInstanceError
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -39,6 +39,35 @@ def test_zero_sequence_is_valid() -> None:
     event = make_event(local_sequence=0)
 
     assert event.local_sequence == 0
+
+
+def test_sequence_is_limited_to_a_signed_64_bit_integer() -> None:
+    assert make_event(local_sequence=2**63 - 1).local_sequence == 2**63 - 1
+
+    with pytest.raises(InvalidEvent) as exc_info:
+        make_event(local_sequence=2**63)
+
+    assert exc_info.value.field == "localSequence"
+
+
+@pytest.mark.parametrize(
+    "occurred_at",
+    [
+        datetime.min.replace(tzinfo=timezone(timedelta(hours=7))),
+        datetime.max.replace(tzinfo=timezone(timedelta(hours=-7))),
+    ],
+)
+def test_timestamp_that_has_no_utc_equivalent_is_rejected(occurred_at: datetime) -> None:
+    with pytest.raises(InvalidEvent) as exc_info:
+        make_event(occurred_at=occurred_at)
+
+    assert exc_info.value.field == "occurredAt"
+
+
+def test_earliest_utc_timestamp_is_valid() -> None:
+    earliest = datetime.min.replace(tzinfo=UTC)
+
+    assert make_event(occurred_at=earliest).occurred_at == earliest
 
 
 def test_invalid_station_is_rejected_by_entity() -> None:
